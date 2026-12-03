@@ -1137,7 +1137,7 @@ namespace Panseo
         public Color PenColor = Color.FromRgb(0xE5, 0x39, 0x35);
         public Color HlColor = Color.FromRgb(0xFD, 0xD8, 0x35);
         public double PenSize = 4;
-        public const string Version = "v33";
+        public const string Version = "v34";
         public BoardBg Bg = BoardBg.Transparent;
         public event Action ToolStateChanged;
         public static readonly double[] PenSizes = { 2, 4, 8 };
@@ -3527,8 +3527,8 @@ namespace Panseo
 
         public override void Transform(Matrix m, bool applyToStylusTip)
         {
+            layout.Append(m); // 다시 그리기 전에 먼저 (BoardObject.Transform 참고)
             base.Transform(m, applyToStylusTip);
-            layout.Append(m);
         }
 
         public override Stroke Clone()
@@ -3806,8 +3806,8 @@ namespace Panseo
 
         public override void Transform(Matrix m, bool applyToStylusTip)
         {
+            layout.Append(m); // 먼저 바꿔 둠: base.Transform 이 다시 그리기를 부르므로, 순서가 반대면 예전 자리에 그려진 채 남음
             base.Transform(m, applyToStylusTip);
-            layout.Append(m);
         }
 
         // 화면 위 자리를 target으로 옮기기·늘리기
