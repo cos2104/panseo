@@ -1826,6 +1826,7 @@ namespace Panseo
                 if (cx < xMin || cx > xMax || r.Bottom * sc < yTop - 40 || r.Top * sc > yBot + 40) continue;
                 o.Transform(m, false);
             }
+            if (regionTool != null) regionTool.Refresh();
         }
 
         void UnparkAll()
@@ -1854,6 +1855,7 @@ namespace Panseo
         public void BeginZoomSelect()
         {
             if (Zooming || Selecting) return;
+            if (ZoomToMask()) return;
             if (Zoom < 1.25) Zoom = 2.0;
             selectWin = new ZoomSelectWindow(this, SrcBounds);
             selectWin.Picked = (x, y) => StartZoomAt(x, y);
@@ -1873,9 +1875,31 @@ namespace Panseo
             Notify();
         }
 
+        // 가리기가 켜져 있으면 고를 것 없이 보이는 곳을 화면에 꽉 차게 확대
+        // (보이는 곳은 화면 내용에 붙어 함께 커지므로, 다른 데를 확대하면 보이는 곳이 화면 밖으로 밀려남)
+        bool ZoomToMask()
+        {
+            if (Zooming) return false;
+            BoardObject mk = null;
+            foreach (var s in screenLayer.Objects)
+            {
+                var o = s as BoardObject;
+                if (o != null && o.Kind == ObjKind.Mask) mk = o;
+            }
+            if (mk == null) return false;
+            var r = mk.Rect;
+            double sc = DpiScale;
+            if (r.Width * sc < 4 || r.Height * sc < 4) return false;
+            var dm = DrawMon.Screen.Bounds;
+            double fit = Math.Min(DestW / (r.Width * sc), DestH / (r.Height * sc)) * 0.96;
+            Zoom = Math.Max(1.25, Math.Min(8.0, fit));
+            return StartZoomAt(dm.X + (r.X + r.Width / 2) * sc, dm.Y + (r.Y + r.Height / 2) * sc);
+        }
+
         // 마우스 위치(원본 화면 위에 있으면)를 중심으로 바로 확대
         public bool StartZoom()
         {
+            if (ZoomToMask()) return true;
             var src = SrcBounds;
             Native.POINT p;
             Native.GetCursorPos(out p);
@@ -1977,6 +2001,7 @@ namespace Panseo
                     foreach (var s in c.ObjRemoved) set.Add(s);
                 }
             foreach (var s in set) s.Transform(m, true);
+            if (regionTool != null) regionTool.Refresh(); // 고른 것의 점선·손잡이도 새 자리로
         }
 
         void ZoomAt(double factor, double dx, double dy)
