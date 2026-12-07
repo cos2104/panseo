@@ -2668,6 +2668,7 @@ namespace Panseo
             updateBtn.MouseEnter += (s, e) => updateBtn.Background = updHover;
             updateBtn.MouseLeave += (s, e) => updateBtn.Background = updGreen;
             updateBtn.Click += (s, e) => StartUpdate();
+            TipBeside(updateBtn);
             outer.Children.Add(updateBtn);
             gear.Click += (s, e) => new HotkeyWindow(ov) { Owner = this }.ShowDialog();
 
@@ -2793,6 +2794,7 @@ namespace Panseo
             sizeSlider.PreviewMouseWheel += (s, e) => { ov.StepPenSize(e.Delta > 0 ? 1 : -1); e.Handled = true; };
             sizeRow.Children.Add(sizeSlider);
             sizeRow.ToolTip = "굵기 조절 (마우스 휠로도 조절)";
+            TipBeside(sizeRow);
             AutomationProperties.SetName(sizeSlider, "굵기");
             body.Children.Add(sizeRow);
 
@@ -2961,7 +2963,24 @@ namespace Panseo
             }
             b.MouseEnter += (s, e) => Paint(b);
             b.MouseLeave += (s, e) => Paint(b);
+            TipBeside(b);
             return b;
+        }
+
+        // 풍선말을 마우스 밑이 아니라 도구 모음 바로 옆에 띄움 (커서에 가려지지 않게)
+        void TipBeside(FrameworkElement el)
+        {
+            ToolTipService.SetPlacement(el, System.Windows.Controls.Primitives.PlacementMode.Right);
+            ToolTipService.SetInitialShowDelay(el, 300);
+            el.ToolTipOpening += (s, e) =>
+            {
+                try
+                {
+                    double right = el.TranslatePoint(new Point(el.ActualWidth, 0), this).X;
+                    ToolTipService.SetHorizontalOffset(el, Math.Max(0, ActualWidth - right) + 6);
+                }
+                catch { }
+            };
         }
 
         Button ToolBtn(string glyph, string label, string tip, Tool tool, string actionId)
