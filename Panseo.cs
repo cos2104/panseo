@@ -731,16 +731,25 @@ namespace Panseo
                 Native.RECT r;
                 if (!Native.GetWindowRect(wins[i], out r)) continue;
                 var p = new Native.DWM_THUMBNAIL_PROPERTIES();
-                p.dwFlags = 0x1 | 0x4 | 0x8; // 대상 위치, 불투명도, 보이기
-                p.rcDestination = new Native.RECT
-                {
-                    left = (int)Math.Round((r.left - src.left) * zoom),
-                    top = (int)Math.Round((r.top - src.top) * zoom),
-                    right = (int)Math.Round((r.right - src.left) * zoom),
-                    bottom = (int)Math.Round((r.bottom - src.top) * zoom)
-                };
+                p.dwFlags = 0x1 | 0x2 | 0x4 | 0x8; // 대상 위치, 원본 영역, 불투명도, 보이기
+                // 창 전체를 크게 늘려 그리지 않고, 확대 영역에 들어오는 부분만 잘라서 그림.
+                // (창 전체를 늘리면 한컴 PDF처럼 창 모양(region)을 쓰는 프로그램은 원래 크기만큼만 그려지고
+                //  나머지가 비어, 그 뒤에 있는 다른 창이 비쳐 보임)
+                int il = Math.Max(r.left, src.left), it = Math.Max(r.top, src.top);
+                int ir = Math.Min(r.right, src.right + 1), ib = Math.Min(r.bottom, src.bottom + 1); // +1: 반올림으로 오른쪽·아래 끝에 틈이 생기지 않게
                 p.opacity = 255;
-                p.fVisible = true;
+                p.fVisible = ir > il && ib > it;
+                if (p.fVisible)
+                {
+                    p.rcSource = new Native.RECT { left = il - r.left, top = it - r.top, right = ir - r.left, bottom = ib - r.top };
+                    p.rcDestination = new Native.RECT
+                    {
+                        left = (int)Math.Round((il - src.left) * zoom),
+                        top = (int)Math.Round((it - src.top) * zoom),
+                        right = (int)Math.Round((ir - src.left) * zoom),
+                        bottom = (int)Math.Round((ib - src.top) * zoom)
+                    };
+                }
                 Native.DwmUpdateThumbnailProperties(thumbs[i], ref p);
             }
         }
